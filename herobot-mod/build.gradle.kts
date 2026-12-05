@@ -39,12 +39,12 @@ val shadeClasspath = configurations.resolvable("shadeClasspath") {
 
 dependencies {
     minecraft(libs.minecraft)
-    mappings(loom.officialMojangMappings())
-    modImplementation(libs.fabric.loader)
+//    mappings(loom.officialMojangMappings())
+    implementation(libs.fabric.loader)
 
-    modImplementation(libs.fabric.api)
+    implementation(libs.fabric.api)
 
-    modCompileOnly(libs.carpet)
+    compileOnly(libs.carpet)
 
     compileOnly(libs.voicechat.api)
     "clientCompileOnly"(libs.voicechat.api)
@@ -84,10 +84,6 @@ tasks {
         from(rootProject.file("LICENSE.txt")) {
             rename { "${it}_${base.archivesName.get()}" }
         }
-    }
-
-    remapJar {
-        inputFile = shadowJar.flatMap { it.archiveFile }
     }
 }
 

@@ -13,7 +13,7 @@ import hero.bane.herobot.mod.common.mixin.LivingEntityAccessor;
 import hero.bane.herobot.mod.common.mixin.ServerCommonPacketListenerImplAccessor;
 import hero.bane.herobot.mod.common.mixin.ServerPlayerAccessor;
 import it.unimi.dsi.fastutil.doubles.DoubleDoubleImmutablePair;
-import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.advancements.triggers.CriteriaTriggers;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.UUIDUtil;
@@ -55,6 +55,7 @@ import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -80,14 +81,16 @@ public class BotPlayer extends ServerPlayer {
         return thread;
     });
 
+    @Override
+    public @NonNull PushReaction getPistonPushReaction() {
+        return PushReaction.IGNORE_ENTITY;
+    }
+
     public int ping = 0;
 
     public void applyPing() {
-        if (this.connection == null) return;
         ((ServerCommonPacketListenerImplAccessor) this.connection).setLatency(this.ping);
-        MinecraftServer server = this.level().getServer();
-        if (server == null) return;
-        server.getPlayerList().broadcastAll(
+        this.level().getServer().getPlayerList().broadcastAll(
                 new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY, this));
     }
 
@@ -377,9 +380,7 @@ public class BotPlayer extends ServerPlayer {
             ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LIST_ORDER);
 
     public void broadcastTabListState() {
-        MinecraftServer server = this.level().getServer();
-        if (server == null) return;
-        server.getPlayerList().broadcastAll(
+        this.level().getServer().getPlayerList().broadcastAll(
                 new ClientboundPlayerInfoUpdatePacket(TAB_LIST_STATE, List.of(this)));
     }
 
@@ -562,9 +563,10 @@ public class BotPlayer extends ServerPlayer {
     }
 
     @Override
-    public void knockback(double strength, double x, double z) {
+    public void knockback(double power, double xd, double zd, @NonNull DamageSource source, float damage, boolean comesFromEffect) {
         if (this.getAbilities().invulnerable) return;
-        scaledKnockback(strength, x, z, 1.0);
+
+        scaledKnockback(power, xd, zd, 10);
     }
 
     private void scaledKnockback(double strength, double x, double z, double horizontalScale) {
@@ -582,7 +584,7 @@ public class BotPlayer extends ServerPlayer {
 
     private void applyKnockbackWithScale(double strength, double x, double z, double horizontalScale) {
         if (horizontalScale >= 1.0) {
-            super.knockback(strength, x, z);
+            super.knockback(strength, x, z, level().damageSources().cramming(), 0, false);
             return;
         }
         double d = strength * (1.0 - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
@@ -657,6 +659,7 @@ public class BotPlayer extends ServerPlayer {
             boolean blocked = blockedDamage > 0.0F;
 
             if (blocked && HeroBotSettings.shieldStunning) {
+//                ENTITY_HURT_PLAYER;
                 CriteriaTriggers.ENTITY_HURT_PLAYER.trigger(this, damageSource, originalDamage, finalDamage, true);
                 if (blockedDamage < Float.MAX_VALUE) {
                     this.awardStat(Stats.DAMAGE_BLOCKED_BY_SHIELD, Math.round(blockedDamage * 10.0F));
@@ -673,7 +676,7 @@ public class BotPlayer extends ServerPlayer {
                 return false;
             }
 
-            if (damageSource.is(DamageTypeTags.IS_FREEZING) && this.getType().is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
+            if (damageSource.is(DamageTypeTags.IS_FREEZING) && this.is(EntityTypeTags.FREEZE_HURTS_EXTRA_TYPES)) {
                 finalDamage *= 5.0F;
             }
 
@@ -687,7 +690,7 @@ public class BotPlayer extends ServerPlayer {
             }
 
             boolean cleanHit = true;
-            if ((float) this.invulnerableTime > (float) HeroBotSettings.damageTicks && !damageSource.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
+            if ((float) this.getInvulnerableTime() > (float) HeroBotSettings.damageTicks && !damageSource.is(DamageTypeTags.BYPASSES_COOLDOWN)) {
                 if (finalDamage <= this.lastHurt) {
                     return false;
                 }
@@ -697,7 +700,7 @@ public class BotPlayer extends ServerPlayer {
                 cleanHit = false;
             } else {
                 this.lastHurt = finalDamage;
-                this.invulnerableTime = HeroBotSettings.damageInvulnerableTicks();
+                setInvulnerableTime(HeroBotSettings.damageInvulnerableTicks());
                 this.actuallyHurt(serverLevel, damageSource, finalDamage);
                 if (!blocked) {
                     this.hurtDuration = HeroBotSettings.damageTicks;
@@ -872,13 +875,13 @@ public class BotPlayer extends ServerPlayer {
     }
 
     @Override
-    protected void blockUsingItem(@NonNull ServerLevel serverLevel, LivingEntity livingEntity) {
+    protected void blockUsingItem(@NonNull ServerLevel level, @NonNull LivingEntity attacker, @NonNull DamageSource source, float damage, boolean fullyBlocked) {
         ItemStack itemStack = this.getItemBlockingWith();
         BlocksAttacks blocksAttacks = itemStack != null ? itemStack.get(DataComponents.BLOCKS_ATTACKS) : null;
-        float f = livingEntity.getSecondsToDisableBlocking();
+        float f = attacker.getSecondsToDisableBlocking();
         if (f > 0.0F && blocksAttacks != null) {
-            blocksAttacks.disable(serverLevel, this, f, itemStack);
-            this.shieldDisabledTick = serverLevel.getServer().getTickCount();
+            blocksAttacks.disable(level, this, f, itemStack);
+            this.shieldDisabledTick = level.getServer().getTickCount();
         }
     }
 }

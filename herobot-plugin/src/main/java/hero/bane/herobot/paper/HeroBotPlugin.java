@@ -18,10 +18,13 @@ import hero.bane.herobot.common.ping.PingDelays;
 import hero.bane.herobot.common.bot.PlayerLogouts;
 import hero.bane.herobot.paper.rule.RuleConfigIO;
 import hero.bane.herobot.paper.util.BlockBreakTasks;
+import hero.bane.herobot.paper.util.ItemCooldown;
 import hero.bane.herobot.paper.voice.PluginVoice;
 import hero.bane.herobot.paper.voice.VoiceOps;
+import io.papermc.paper.event.player.PlayerItemCooldownEvent;
 import net.minecraft.commands.CommandBuildContext;
 import net.minecraft.commands.Commands;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.Bukkit;
@@ -38,6 +41,10 @@ import org.bukkit.event.server.ServerLoadEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import hero.bane.herobot.paper.rule.PaperRules;
 import hero.bane.herobot.paper.rule.RuleEffects;
+
+import java.util.HashSet;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 public final class HeroBotPlugin extends JavaPlugin implements Listener {
 
@@ -95,6 +102,7 @@ public final class HeroBotPlugin extends JavaPlugin implements Listener {
         SourceAwareSelectorNodes.apply(server.getCommands().getDispatcher());
     }
 
+    // TODO: Replace
     @EventHandler(priority = EventPriority.MONITOR)
     public void onLogin(PlayerLoginEvent event) {
         if (event.getResult() != PlayerLoginEvent.Result.ALLOWED) return;
@@ -134,5 +142,18 @@ public final class HeroBotPlugin extends JavaPlugin implements Listener {
         PluginVoice.shutdown();
         BotRegistry.despawnAll();
         RuleConfigIO.clearWorld();
+    }
+
+    // Horrible cooldown listener hack to allow cooldowns to be cleared.
+    @EventHandler
+    public void onItemCooldownEvent(PlayerItemCooldownEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        Identifier key = Identifier.parse(event.getType().key().asString());
+
+        ItemCooldown.cooldowns.computeIfAbsent(event.getPlayer().getUniqueId(), i -> new HashSet<>()).add(key);
+
+        Bukkit.getAsyncScheduler().runDelayed(this, t -> {
+            ItemCooldown.cooldowns.get(id).remove(key);
+        }, event.getCooldown() / 20, TimeUnit.SECONDS);
     }
 }

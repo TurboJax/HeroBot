@@ -10,6 +10,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
@@ -53,7 +54,7 @@ public final class BlockPlacer {
         BlockHitResult hit = new BlockHitResult(hitLoc, face, support, false);
         InteractionResult result = blockItem.place(new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit));
         if (result instanceof InteractionResult.Success) {
-            player.swing(InteractionHand.MAIN_HAND);
+            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
             player.resetLastActionTime();
             return true;
         }

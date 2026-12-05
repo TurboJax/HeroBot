@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+// TODO: fix?
 @Mixin(ServerCommonPacketListenerImpl.class)
 public abstract class ServerCommonPacketListenerImplMixin {
     @Inject(
@@ -22,6 +23,7 @@ public abstract class ServerCommonPacketListenerImplMixin {
     private void herobot$captureChat(Packet<?> packet, ChannelFutureListener listener, CallbackInfo ci) {
         String line = ChatCapture.chatLineOf(packet);
         if (line == null) return;
+
         if (!((Object) this instanceof ServerGamePacketListenerImpl gl)) return;
         ServerPlayer player = gl.player;
         if (player == null) return;

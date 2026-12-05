@@ -9,6 +9,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -94,13 +95,13 @@ public final class BlockBreakTasks {
             task.started = true;
             player.gameMode.handleBlockBreakAction(task.pos,
                     ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, task.face, world.getMaxY(), -1);
-            player.swing(InteractionHand.MAIN_HAND, true);
+            player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
             player.resetLastActionTime();
             return !world.getBlockState(task.pos).isAir();
         }
 
         task.damage += state.getDestroyProgress(player, world, task.pos);
-        player.swing(InteractionHand.MAIN_HAND, true);
+        player.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
         player.resetLastActionTime();
         if (task.damage >= 1.0f) {
             player.gameMode.handleBlockBreakAction(task.pos,

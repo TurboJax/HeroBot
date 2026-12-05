@@ -18,9 +18,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BlocksAttacks;
 import net.minecraft.world.item.component.UseCooldown;
 
-import java.util.List;
+import java.util.*;
 
 public final class ItemCooldown {
+    public static Map<UUID,Set<Identifier>> cooldowns = new HashMap<>();
 
     public static int itemCdClearAll(CommandContext<CommandSourceStack> ctx)
             throws CommandSyntaxException {
@@ -45,7 +46,7 @@ public final class ItemCooldown {
             throws CommandSyntaxException {
 
         var players = EntityArgument.getPlayers(ctx, "targets");
-        var item = ItemArgument.getItem(ctx, "item").getItem();
+        var item = ItemArgument.getItem(ctx, "item").item().value();
         String itemName = BuiltInRegistries.ITEM.getKey(item).getPath();
 
         int last = 0;
@@ -74,7 +75,7 @@ public final class ItemCooldown {
             throws CommandSyntaxException {
 
         var players = EntityArgument.getPlayers(ctx, "targets");
-        var item = ItemArgument.getItem(ctx, "item").getItem();
+        var item = ItemArgument.getItem(ctx, "item").item().value();
         String itemName = BuiltInRegistries.ITEM.getKey(item).getPath();
 
         for (var p : players) {
@@ -91,7 +92,7 @@ public final class ItemCooldown {
             throws CommandSyntaxException {
 
         var players = EntityArgument.getPlayers(ctx, "targets");
-        var item = ItemArgument.getItem(ctx, "item").getItem();
+        var item = ItemArgument.getItem(ctx, "item").item().value();
         String itemName = BuiltInRegistries.ITEM.getKey(item).getPath();
 
         for (var p : players) {
@@ -114,7 +115,7 @@ public final class ItemCooldown {
             throws CommandSyntaxException {
 
         var players = EntityArgument.getPlayers(ctx, "targets");
-        var item = ItemArgument.getItem(ctx, "item").getItem();
+        var item = ItemArgument.getItem(ctx, "item").item().value();
         int ticks = IntegerArgumentType.getInteger(ctx, "ticks");
         String itemName = BuiltInRegistries.ITEM.getKey(item).getPath();
 
@@ -131,15 +132,18 @@ public final class ItemCooldown {
 
     private static int clearAll(ServerPlayer player) {
         int c = 0;
-        ItemCooldowns cooldowns = player.getCooldowns();
+        var cds = cooldowns.get(player.getUUID());
+
         try {
-            for (Identifier id : List.copyOf(cooldowns.cooldowns.keySet())) {
+            for (Identifier id : cds) {
                 c++;
-                cooldowns.removeCooldown(id);
+                player.getCooldowns().removeCooldown(id);
             }
         } catch (Exception e) {
             System.out.println("Tell HerobaneNair that this happened and what item you used");
         }
+
+        cooldowns.get(player.getUUID()).clear();
 
         return c;
     }
@@ -151,10 +155,9 @@ public final class ItemCooldown {
     private static int getRemaining(ServerPlayer player, Item item) {
         ItemCooldowns cooldowns = player.getCooldowns();
 
-        ItemCooldowns.CooldownInstance instance = cooldowns.cooldowns.get(group(item));
-        if (instance == null) return 0;
+        Identifier group = cooldowns.getCooldownGroup(item.getDefaultInstance());
 
-        return Math.max(0, instance.endTime() - cooldowns.tickCount);
+        return cooldowns.getRemainingCooldown(group);
     }
 
     private static boolean setDefault(ServerPlayer player, Item item) {
@@ -174,7 +177,7 @@ public final class ItemCooldown {
     }
 
     private static void set(ServerPlayer player, Item item, int ticks) {
-        if ((new ItemStack(item)).getItem() == Items.SHIELD) {
+        if (item == Items.SHIELD) {
             shieldDisabler(player, item, ticks);
             return;
         }

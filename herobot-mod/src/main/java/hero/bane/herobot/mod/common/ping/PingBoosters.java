@@ -140,11 +140,9 @@ public final class PingBoosters {
     }
 
     private static void applyDisplayedPing(ServerPlayer player, int pingMs) {
-        if (player.connection == null) return;
         if (player.connection.latency() == pingMs) return;
         ((ServerCommonPacketListenerImplAccessor) player.connection).setLatency(pingMs);
         MinecraftServer server = player.level().getServer();
-        if (server == null) return;
         server.getPlayerList().broadcastAll(
                 new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LATENCY, player));
     }
@@ -186,7 +184,7 @@ public final class PingBoosters {
     }
 
     private static ChannelPipeline pipelineOf(ServerPlayer player) {
-        if (player instanceof BotPlayer || player.connection == null) return null;
+        if (player instanceof BotPlayer) return null;
         Connection connection = ((ServerCommonPacketListenerImplAccessor) player.connection).getConnection();
         if (connection == null) return null;
         Channel channel = ((ConnectionAccessor) connection).getChannel();

@@ -22,19 +22,19 @@ import java.util.List;
 @Mixin(ServerExplosion.class)
 public class ServerExplosionMixin {
     @Inject(method = "createFire", at = @At("HEAD"), cancellable = true)
-    private void explodeWithoutFire(List<BlockPos> list, CallbackInfo ci) {
+    private void explodeWithoutFire(List<BlockPos> targetBlocks, CallbackInfo ci) {
         if (HeroBotSettings.explosionNoFire) ci.cancel();
     }
 
-    @ModifyVariable(method = "explode", at = @At("STORE"), ordinal = 0)
-    private List<BlockPos> filterExplodedStuff(List<BlockPos> list) {
+    @ModifyVariable(method = "explode", at = @At("STORE"), name = "toBlow")
+    private List<BlockPos> filterExplodedStuff(List<BlockPos> toBlow) {
         var mode = HeroBotSettings.explosionNoBlockDamage;
 
         if (!mode.enabled()) {
-            return list;
+            return toBlow;
         }
 
-        Iterator<BlockPos> i = list.iterator();
+        Iterator<BlockPos> i = toBlow.iterator();
         ServerExplosion explosion = (ServerExplosion) (Object) this;
 
         while (i.hasNext()) {
@@ -52,15 +52,15 @@ public class ServerExplosionMixin {
             }
         }
 
-        return list;
+        return toBlow;
     }
 
-    @Redirect(method = "hurtEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;push(Lnet/minecraft/world/phys/Vec3;)V"))
-    private void explosionKBPing(Entity entity, Vec3 vec3) {
+    @Redirect(method = "hurtEntities", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;pushFromExplosion(Lnet/minecraft/world/phys/Vec3;)V"))
+    private void explosionKBPing(Entity entity, Vec3 impulse) {
         if (entity instanceof BotPlayer botPlayer) {
-            botPlayer.delayedExplosionKB(vec3);
+            botPlayer.delayedExplosionKB(impulse);
         } else {
-            entity.push(vec3);
+            entity.push(impulse);
         }
     }
 

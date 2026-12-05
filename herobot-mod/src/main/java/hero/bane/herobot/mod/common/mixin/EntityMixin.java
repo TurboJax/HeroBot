@@ -8,6 +8,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPassengersPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
@@ -75,7 +76,7 @@ public abstract class EntityMixin {
         if (!HeroBotSettings.editablePlayerNbt)
             return original.call(type);
 
-        if (type == EntityType.PLAYER)
+        if (type == EntityTypes.PLAYER)
             return true;
 
         return original.call(type);

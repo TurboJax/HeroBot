@@ -27,18 +27,18 @@ public abstract class PlayerListMixin {
     private MinecraftServer server;
 
     @Inject(method = "placeNewPlayer", at = @At("HEAD"))
-    private void evictBotForRealPlayer(Connection connection, ServerPlayer serverPlayer, CommonListenerCookie commonListenerCookie, CallbackInfo ci)
+    private void evictBotForRealPlayer(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci)
     {
-        if (serverPlayer instanceof BotPlayer) return;
-        BotRegistry.despawnMatching(this.server, serverPlayer.getUUID(), serverPlayer.getGameProfile().name());
+        if (player instanceof BotPlayer) return;
+        BotRegistry.despawnMatching(this.server, player.getUUID(), player.getGameProfile().name());
     }
 
     @Inject(method = "placeNewPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayer;level()Lnet/minecraft/server/level/ServerLevel;"))
-    private void fixStartingPos(Connection connection, ServerPlayer serverPlayer, CommonListenerCookie commonListenerCookie, CallbackInfo ci)
+    private void fixStartingPos(Connection connection, ServerPlayer player, CommonListenerCookie cookie, CallbackInfo ci)
     {
-        if (serverPlayer instanceof BotPlayer)
+        if (player instanceof BotPlayer)
         {
-            ((BotPlayer) serverPlayer).fixStartingPosition.run();
+            ((BotPlayer) player).fixStartingPosition.run();
         }
     }
 
@@ -71,18 +71,18 @@ public abstract class PlayerListMixin {
     private ServerPlayer makePlayerForRespawn(
             MinecraftServer server,
             ServerLevel level,
-            GameProfile profile,
-            ClientInformation cli,
-            ServerPlayer oldPlayer,
-            boolean alive
+            GameProfile gameProfile,
+            ClientInformation clientInformation,
+            ServerPlayer serverPlayer,
+            boolean keepAllPlayerData
     ) {
-        if (oldPlayer instanceof BotPlayer oldBot) {
-            BotPlayer newBot = BotPlayer.respawnFake(this.server, level, profile, cli);
+        if (serverPlayer instanceof BotPlayer oldBot) {
+            BotPlayer newBot = BotPlayer.respawnFake(this.server, level, gameProfile, clientInformation);
             newBot.getPathSettings().copyFrom(oldBot.getPathSettings());
             newBot.ping = oldBot.ping;
             newBot.setDeltaMovement(Vec3.ZERO);
             return newBot;
         }
-        return new ServerPlayer(this.server, level, profile, cli);
+        return new ServerPlayer(this.server, level, gameProfile, clientInformation);
     }
 }

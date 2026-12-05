@@ -48,6 +48,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Field;
 import java.util.EnumSet;
@@ -569,9 +570,9 @@ public class BotPlayer extends ServerPlayer implements ServerPlayerInterface {
     }
 
     @Override
-    public void knockback(double strength, double x, double z, Entity attacker, EntityKnockbackEvent.Cause cause) {
+    public void knockback(double power, double xd, double zd, @NonNull DamageSource source, float damage, boolean comesFromEffect, @Nullable Entity attacker, EntityKnockbackEvent.@NonNull Cause eventCause) {
         if (this.getAbilities().invulnerable) return;
-        super.knockback(strength, x, z, attacker, cause);
+        super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause);
     }
 
     @Override

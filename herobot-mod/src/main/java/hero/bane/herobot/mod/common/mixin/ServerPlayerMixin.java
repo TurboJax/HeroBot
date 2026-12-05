@@ -24,7 +24,7 @@ public abstract class ServerPlayerMixin implements ServerPlayerInterface {
     }
 
     @Inject(method = "<init>", at = @At("RETURN"))
-    private void onServerPlayerEntityContructor(MinecraftServer minecraftServer, ServerLevel serverLevel, GameProfile gameProfile, ClientInformation cli, CallbackInfo ci) {
+    private void onServerPlayerEntityConstructor(MinecraftServer server, ServerLevel level, GameProfile gameProfile, ClientInformation clientInformation, CallbackInfo ci) {
         this.actionPack = new BotPlayerActionPack((ServerPlayer) (Object) this);
     }
 
